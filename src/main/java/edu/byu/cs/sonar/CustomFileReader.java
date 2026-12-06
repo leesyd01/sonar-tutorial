@@ -1,7 +1,9 @@
 package edu.byu.cs.sonar;
 
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 /**
@@ -9,9 +11,9 @@ import java.util.Scanner;
  */
 class CustomFileReader {
     /**
-     * The scanner that will read the dictionary
+     * The path of the file that will be read
      */
-    private Scanner s;
+    private final String path;
 
     /**
      * The sentence that will be constructed
@@ -28,26 +30,34 @@ class CustomFileReader {
      * @param fileName the file to be read in
      */
     CustomFileReader(final String fileName) {
+        path = fileName;
         newSentence = "";
-        try {
-            s = new Scanner(new FileReader(fileName));
-        } catch (FileNotFoundException c) {
-            newSentence = "This isn't going to work out";
-        } finally {
-            count = 0;
-        }
+        count = 0;
+    }
+
+    /**
+     * Creates a scanner for the file using an explicit encoding
+     *
+     * @return a scanner over the file
+     * @throws FileNotFoundException if the file does not exist
+     */
+    private Scanner createScanner() throws FileNotFoundException {
+        return new Scanner(new InputStreamReader(
+                new FileInputStream(path), StandardCharsets.UTF_8));
     }
 
     /**
      * This will find how many words are in the text file provided
      *
      * @return how many words in the file
+     * @throws FileNotFoundException if the file does not exist
      */
-    int howManyWordsInFile() {
-
-        while (s.hasNext()) {
-            s.next();
-            count++;
+    int howManyWordsInFile() throws FileNotFoundException {
+        try (Scanner s = createScanner()) {
+            while (s.hasNext()) {
+                s.next();
+                count++;
+            }
         }
         return count;
     }
@@ -57,11 +67,14 @@ class CustomFileReader {
      *
      * @param index which number word should be taken back
      * @return correct word
+     * @throws FileNotFoundException if the file does not exist
      */
-    String returnThatWord(final int index) {
+    String returnThatWord(final int index) throws FileNotFoundException {
         String returnWord = "";
-        for (int i = 0; i < index; i++) {
-            returnWord = s.next();
+        try (Scanner s = createScanner()) {
+            for (int i = 0; i < index; i++) {
+                returnWord = s.next();
+            }
         }
         return returnWord;
     }
@@ -71,15 +84,18 @@ class CustomFileReader {
      * one provided in the argument and return that word
      *
      * @param letter eventually will be the character we are looking for in the word
+     * @throws FileNotFoundException if the file does not exist
      */
-    void findNewWord(final CharSequence letter) {
-        String word = s.next();
+    void findNewWord(final CharSequence letter) throws FileNotFoundException {
+        try (Scanner s = createScanner()) {
+            String word = s.next();
 
-        while (!word.contains(letter)) {
-            word = s.next();
+            while (!word.contains(letter)) {
+                word = s.next();
+            }
+
+            newSentence = newSentence + word + " ";
         }
-
-        newSentence = newSentence + word + " ";
     }
 
     /**
@@ -113,10 +129,10 @@ class CustomFileReader {
     /**
      * This is another private getter
      *
-     * @return the number of words in the dictionary
+     * @return the path of the file this reader reads
      */
-    private Scanner getScanner() {
-        return s;
+    private String getPath() {
+        return path;
     }
 
     /**
@@ -128,6 +144,7 @@ class CustomFileReader {
      */
     @Override
     public int hashCode() {
+        // YOUR CHANGE: this throws on real sentences. Hash the fields equals() compares. Delete this comment.
         return Integer.parseInt(newSentence) * count * 3;
     }
 
@@ -153,6 +170,7 @@ class CustomFileReader {
      */
     @Override
     public boolean equals(final Object object) {
+        // YOUR CHANGE: handle null before getClass(). Delete this comment.
         if (object.getClass() != this.getClass()) {
             return false;
         }
@@ -167,6 +185,6 @@ class CustomFileReader {
             return false;
         }
 
-        return comparedReader.getScanner() == s;
+        return comparedReader.getPath().equals(path);
     }
 }
